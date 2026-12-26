@@ -42,7 +42,7 @@ gcc main.c -o minesweeper
 ```
 
 ### Linux / macOS
-`conio.h` is not available, so a replace using `termios.h`
+The source uses a standard input fallback and platform-independent screen clearing:
 
 ```bash
 gcc main.c -o minesweeper

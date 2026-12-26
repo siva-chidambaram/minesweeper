@@ -1,7 +1,24 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
-#include <conio.h> // Required for getch() on Windows
+
+#ifdef _WIN32
+#include <conio.h>
+#else
+static int portable_getch(void) {
+    return getchar();
+}
+#define getch portable_getch
+#endif
+
+static void clear_screen(void) {
+#ifdef _WIN32
+    system("cls");
+#else
+    printf("\033[2J\033[H");
+    fflush(stdout);
+#endif
+}
 
 int flags_left;
 
@@ -148,7 +165,7 @@ void get_input(int size, int* x, int* y, char* choice, int** minefield, int ref_
     char cell_status[][20] = {"FLAGGED", "OPEN", "CLOSED"};
     while (1) {
     z1:
-        system("cls");
+        clear_screen();
         display_minefield(*x, *y, size, minefield , ref_matrix);
         printf("\n\n\t\t\t\t\tThe Cell you are at is %s", cell_status[ref_matrix[*x][*y]+1]);
         printf("\n\n\t\t\t\t\tYou have %d flags remaining", flags_left);
@@ -157,11 +174,30 @@ void get_input(int size, int* x, int* y, char* choice, int** minefield, int ref_
         if (key == 'o' || key == 'f') {
             *choice = (char)key;
             break;
-        } else if (key != 224) {
+        }
+#ifdef _WIN32
+        if (key != 224) {
             printf("\a");
             goto z1;
         }
         key1 = getch();
+#else
+        if (key != 27) {
+            printf("\a");
+            goto z1;
+        }
+        if (getch() != '[') {
+            goto z1;
+        }
+        key1 = getch();
+        switch (key1) {
+            case 'A': key1 = 72; break;
+            case 'B': key1 = 80; break;
+            case 'D': key1 = 75; break;
+            case 'C': key1 = 77; break;
+            default: key1 = 0; break;
+        }
+#endif
         switch (key1) {
             case 72: if (*x > 1) (*x)--; else goto z; break;
             case 80: if (*x < size - 2) (*x)++; else goto z; break;
@@ -246,12 +282,12 @@ int main() {
     // User selects grid size
     printf("GRID Sizes\n 1 - 8 x 8 \n 2 - 12 x 12 \n 3 - 16 x 16 \n\nEnter Grid Size : ");
     scanf("%d", &size);
-    system("cls");
+    clear_screen();
 
     // User selects difficulty level
     printf("DIFFICULTY\n 1 - Beginner \n 2 - Intermediate \n 3 - Expert \n\nEnter Difficulty : ");
     scanf("%d", &level);
-    system("cls");
+    clear_screen();
 
     size = ((size + 1) * 4) + 2;
     mines = (size - 5) * level;
@@ -268,7 +304,7 @@ int main() {
             ref_matrix[i][j] = (i == 0 || j == 0 || i == size - 1 || j == size - 1) ? -2 : 1;
         }
     }
-    system("cls");
+    clear_screen();
 
     // Main game loop
     while (1) {
@@ -288,13 +324,13 @@ int main() {
             if (ref_matrix[x][y] == 0 || ref_matrix[x][y] == -1) {
                 printf("\a"); continue;
             } else if (minefield[x][y] == -1) {
-                system("cls");
+                clear_screen();
                 game_over(size, minefield, ref_matrix);
                 break;
             } else {
                 open(x, y, size, minefield, ref_matrix);
                 if (check_mines(size, ref_matrix, mines)) {
-                    system("cls");
+                    clear_screen();
                     x = 0; y = 0;
                     display_minefield(x, y, size, minefield, ref_matrix);
                     printf("\n\n\t\t\t\t\t\tYOU WON\n\n");
